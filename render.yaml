@@ -1,0 +1,38 @@
+services:
+  - type: keyvalue
+    name: autoclip-redis
+    plan: free
+    ipAllowList: []
+
+  - type: web
+    name: autoclip-app
+    runtime: docker
+    plan: starter
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
+    dockerCommand: ./render-start.sh
+    healthCheckPath: /api/v1/health/
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        value: sqlite:////app/data/autoclip.db
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: autoclip-redis
+          property: connectionString
+      - key: API_DASHSCOPE_API_KEY
+        sync: false
+      - key: API_MODEL_NAME
+        value: qwen-plus
+      - key: CELERY_CONCURRENCY
+        value: "2"
+    disk:
+      name: autoclip-data
+      mountPath: /app/data
+      sizeGB: 10
